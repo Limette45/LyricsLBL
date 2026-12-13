@@ -425,18 +425,21 @@ function processLyrics() {
         return;
     }
 
-    const lines = text.split(/\r?\n/);
+    let lines = text.split(/\r?\n/);
+
+    const youMightAlsoLikeIndex = lines.findIndex(
+        line => line.trim().toLowerCase() === "you might also like"
+    );
+
+    if (youMightAlsoLikeIndex !== -1) {
+        lines = lines.slice(0, youMightAlsoLikeIndex);
+    }
 
     let firstBracketIndex = -1;
-    let bracketLineIndexes = [];
 
     lines.forEach((line, index) => {
-        if (isBracketLine(line)) {
-            bracketLineIndexes.push(index);
-
-            if (firstBracketIndex === -1) {
-                firstBracketIndex = index;
-            }
+        if (isBracketLine(line) && firstBracketIndex === -1) {
+            firstBracketIndex = index;
         }
     });
 
@@ -445,16 +448,8 @@ function processLyrics() {
             .map(cleanLine)
             .filter(line => line !== "");
     } else {
-        const lastBracketIndex =
-            bracketLineIndexes[bracketLineIndexes.length - 1];
-
-        const lastBracketLine = lines[lastBracketIndex].trim();
-        const endIndex = lastBracketLine.toLowerCase() === "[outro]"
-            ? lines.length
-            : lastBracketIndex;
-
         lyricsLines = lines
-            .slice(firstBracketIndex, endIndex)
+            .slice(firstBracketIndex)
             .map(cleanLine)
             .filter(line => line !== "");
     }
