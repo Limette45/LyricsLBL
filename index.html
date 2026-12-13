@@ -445,8 +445,16 @@ function processLyrics() {
             .map(cleanLine)
             .filter(line => line !== "");
     } else {
+        const lastBracketIndex =
+            bracketLineIndexes[bracketLineIndexes.length - 1];
+
+        const lastBracketLine = lines[lastBracketIndex].trim();
+        const endIndex = lastBracketLine.toLowerCase() === "[outro]"
+            ? lines.length
+            : lastBracketIndex;
+
         lyricsLines = lines
-            .slice(firstBracketIndex)
+            .slice(firstBracketIndex, endIndex)
             .map(cleanLine)
             .filter(line => line !== "");
     }
