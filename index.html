@@ -26,6 +26,21 @@ h2 {
     margin-bottom: 10px;
 }
 
+.song-title-box {
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border: 1px solid #cbd3df;
+    border-radius: 6px;
+    background: #fff;
+    color: #252b36;
+    font-size: 20px;
+    font-weight: bold;
+    overflow-wrap: anywhere;
+}
+
 textarea {
     width: 100%;
     min-height: 220px;
@@ -264,10 +279,11 @@ button:hover {
     <button class="page-button" data-page="4">Page 4</button>
 </div>
 
+<div id="songTitle" class="song-title-box"></div>
+
 <textarea id="input" placeholder="Paste lyrics here..."></textarea>
 
 <div class="controls">
-    <button id="processButton">✅Process</button>
     <button id="resetButton">❌Reset</button>
     <button id="savedListButton">Saved List</button>
 </div>
@@ -307,7 +323,6 @@ button:hover {
 
 <script>
 const input = document.getElementById("input");
-const processButton = document.getElementById("processButton");
 const resetButton = document.getElementById("resetButton");
 const savedListButton = document.getElementById("savedListButton");
 const backToTopButton = document.getElementById("backToTopButton");
@@ -324,6 +339,7 @@ let currentPage =
 let lyricsLines = [];
 let savedLines = [];
 let cleanLines = [];
+let songTitle = "";
 
 function getKey(type) {
     return `lyricsCleaner_page${currentPage}_${type}`;
@@ -333,6 +349,15 @@ function loadPage() {
     lyricsLines = JSON.parse(
         localStorage.getItem(getKey("lyrics")) || "[]"
     );
+
+    const titleIndex = lyricsLines.findIndex(isSongTitleLine);
+    const legacyTitle = titleIndex !== -1 ? lyricsLines.splice(titleIndex, 1)[0] : "";
+    songTitle = localStorage.getItem(getKey("songTitle")) || legacyTitle;
+    if (songTitle) {
+        localStorage.setItem(getKey("songTitle"), songTitle);
+    }
+    localStorage.setItem(getKey("lyrics"), JSON.stringify(lyricsLines));
+    renderSongTitle();
 
     savedLines = JSON.parse(
         localStorage.getItem(getKey("saved")) || "[]"
@@ -378,6 +403,14 @@ function isBracketLine(line) {
     return /^\[.*\]$/.test(line.trim());
 }
 
+function isSongTitleLine(line) {
+    return /^\[Letra de\s+".*"\]$/i.test(line.trim());
+}
+
+function renderSongTitle() {
+    document.getElementById("songTitle").textContent = songTitle;
+}
+
 function isTooLong(line) {
     return line.trim().split(/\s+/).length >= 20;
 }
@@ -409,6 +442,9 @@ function processLyrics() {
     if (!text.trim()) {
         lyricsLines = [];
         cleanLines = [];
+        songTitle = "";
+        localStorage.removeItem(getKey("songTitle"));
+        renderSongTitle();
 
         localStorage.setItem(
             getKey("lyrics"),
@@ -434,6 +470,15 @@ function processLyrics() {
     if (youMightAlsoLikeIndex !== -1) {
         lines = lines.slice(0, youMightAlsoLikeIndex);
     }
+
+    const titleIndex = lines.findIndex(isSongTitleLine);
+    songTitle = titleIndex !== -1 ? lines.splice(titleIndex, 1)[0] : "";
+    if (songTitle) {
+        localStorage.setItem(getKey("songTitle"), songTitle);
+    } else {
+        localStorage.removeItem(getKey("songTitle"));
+    }
+    renderSongTitle();
 
     let firstBracketIndex = -1;
 
@@ -707,11 +752,14 @@ function resetAll() {
     lyricsLines = [];
     savedLines = [];
     cleanLines = [];
+    songTitle = "";
+    renderSongTitle();
 
     localStorage.removeItem(getKey("input"));
     localStorage.removeItem(getKey("lyrics"));
     localStorage.removeItem(getKey("saved"));
     localStorage.removeItem(getKey("clean"));
+    localStorage.removeItem(getKey("songTitle"));
 
     output.innerHTML =
         '<div class="empty">No lyrics processed yet.</div>';
@@ -728,9 +776,9 @@ input.addEventListener("input", () => {
         getKey("input"),
         input.value
     );
+    processLyrics();
 });
 
-processButton.addEventListener("click", processLyrics);
 resetButton.addEventListener("click", resetAll);
 
 savedListButton.addEventListener("click", () => {
