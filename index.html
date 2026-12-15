@@ -748,6 +748,10 @@ function renderCleanLyrics() {
 }
 
 function resetAll() {
+    if (!window.confirm("Are you sure you want to reset this page? This cannot be undone.")) {
+        return;
+    }
+
     input.value = "";
     lyricsLines = [];
     savedLines = [];
